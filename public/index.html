@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVM Bricks - Building Dreams</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">AVM-bricks</div>
+        <div class="nav-links">
+            <span id="user-email" style="color:white; margin-right:1rem; font-weight:bold;"></span>
+            <a href="index.html" class="active">Home</a>
+            <a href="booking.html">Booking</a>
+            <a href="my-orders.html">My Orders</a>
+            <a href="login.html">Login</a>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <h1>High Quality Bricks</h1>
+        <p>Building your future with strong foundations.</p>
+    </header>
+
+    <div class="container">
+        <h2>Our Products</h2>
+        <div id="product-list" class="product-grid">
+            <!-- Products injected by JS -->
+            <p>Loading products...</p>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            App.loadProducts();
+            App.checkLogin();
+        });
+    </script>
+</body>
+
+</html>

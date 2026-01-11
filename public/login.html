@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AVM Bricks</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">AVM-bricks</div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="booking.html">Booking</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 id="form-title">Login</h2>
+            <form id="auth-form">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" required placeholder="Enter email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn" style="width:100%">Submit</button>
+            </form>
+            <p style="margin-top:1rem; text-align:center;">
+                <a href="#" id="toggle-auth">Need an account? Sign Up</a>
+            </p>
+            <div id="message" style="margin-top:1rem; color: red; text-align:center;"></div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        let isLogin = true;
+
+        document.getElementById('toggle-auth').addEventListener('click', (e) => {
+            e.preventDefault();
+            isLogin = !isLogin;
+            document.getElementById('form-title').innerText = isLogin ? 'Login' : 'Sign Up';
+            e.target.innerText = isLogin ? 'Need an account? Sign Up' : 'Have an account? Login';
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const endpoint = isLogin ? '/api/login' : '/api/signup';
+
+            try {
+                const res = await API.post(endpoint, { email, password });
+                if (res.error) {
+                    document.getElementById('message').innerText = res.error;
+                } else {
+                    if (isLogin) {
+                        if (res.role === 'admin') {
+                            window.location.href = 'admin.html';
+                        } else {
+                            window.location.href = 'index.html';
+                        }
+                    } else {
+                        alert('Signup successful! Please login.');
+                        window.location.reload();
+                    }
+                }
+            } catch (err) {
+                document.getElementById('message').innerText = "Request failed. Check server connection.";
+            }
+        });
+    </script>
+</body>
+
+</html>

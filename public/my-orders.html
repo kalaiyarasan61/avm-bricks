@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - AVM Bricks</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .order-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+
+        .order-total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Print Modal Styles */
+        #print-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        #print-modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 800px;
+            position: relative;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #print-modal,
+            #print-modal * {
+                visibility: visible;
+            }
+
+            #print-modal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                background: white;
+            }
+
+            #print-modal-content {
+                width: 100%;
+                margin: 0;
+                border: none;
+                box-shadow: none;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">AVM-bricks</div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="booking.html">Booking</a>
+            <a href="my-orders.html" class="active">My Orders</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>My Order History</h1>
+        <div id="orders-list">
+            <p>Loading your orders...</p>
+        </div>
+    </div>
+
+    <!-- Print Modal -->
+    <div id="print-modal">
+        <div id="print-modal-content">
+            <div style="text-align: right;" class="no-print">
+                <button onclick="closePrintModal()"
+                    style="font-size: 1.5rem; background:none; border:none; cursor:pointer;">&times;</button>
+            </div>
+
+            <div id="printable-area">
+                <!-- Bill Content Goes Here -->
+            </div>
+
+            <div style="text-align: center; margin-top: 20px;" class="no-print">
+                <button onclick="window.print()" class="btn">Print Result</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        async function loadMyOrders() {
+            try {
+                const orders = await API.get('/api/my-orders');
+                const list = document.getElementById('orders-list');
+
+                if (orders.length === 0) {
+                    list.innerHTML = "<p>You haven't placed any orders yet.</p>";
+                    return;
+                }
+
+                list.innerHTML = orders.map(order => `
+                    <div class="order-card">
+                        <div class="order-header">
+                            <div>
+                                <strong>Order #${order.id}</strong><br>
+                                <small>${new Date(order.created_at).toLocaleString()}</small>
+                            </div>
+                            <div class="order-total">
+                                ₹${order.final_total.toFixed(2)}
+                            </div>
+                        </div>
+                        <div>
+                            <p><strong>Items:</strong> ${JSON.parse(order.items).map(i => `${i.quantity}x ${i.name}`).join(', ')}</p>
+                            <button class="btn" style="margin-top: 10px; padding: 5px 15px;" onclick='openPrintModal(${JSON.stringify(order)})'>View Bill</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                if (err.status === 401) {
+                    window.location.href = 'login.html';
+                } else {
+                    document.getElementById('orders-list').innerHTML = "<p>Error loading orders.</p>";
+                }
+            }
+        }
+
+        function openPrintModal(order) {
+            const items = JSON.parse(order.items);
+            const itemsHtml = items.map(item => `
+                <tr>
+                    <td style="padding:5px; border-bottom:1px solid #ddd;">${item.name}</td>
+                    <td style="padding:5px; border-bottom:1px solid #ddd; text-align:center;">${item.quantity}</td>
+                    <td style="padding:5px; border-bottom:1px solid #ddd; text-align:right;">₹${(item.price * item.quantity).toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const billContent = `
+                <div style="text-align:center; border-bottom:2px solid #ddd; margin-bottom:1rem; padding-bottom:0.5rem;">
+                    <h2 style="margin:0; color:#333;">AVM-Brickes</h2>
+                    <p style="margin:5px 0; color:#555;">
+                        villuppanangkurichi Ariyalur (dt)<br>
+                        pincode: 621715<br>
+                        Phone: 9843644685
+                    </p>
+                </div>
+                <h3>Invoice #${order.id}</h3>
+                <p><strong>Customer:</strong> ${order.customer_name}</p>
+                <p><strong>Phone:</strong> ${order.customer_phone}</p>
+                <p><strong>Date:</strong> ${new Date(order.created_at).toLocaleString()}</p>
+                
+                <table style="width:100%; border-collapse:collapse; margin-top:10px;">
+                    <thead>
+                        <tr style="background-color:#f4f4f4;">
+                            <th style="padding:5px; text-align:left;">Item</th>
+                            <th style="padding:5px;">Qty</th>
+                            <th style="padding:5px; text-align:right;">Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${itemsHtml}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2" style="padding:5px; text-align:right;"><strong>Subtotal:</strong></td>
+                            <td style="padding:5px; text-align:right;">₹${order.subtotal.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="padding:5px; text-align:right;"><strong>Labor:</strong></td>
+                            <td style="padding:5px; text-align:right;">₹${order.labor_cost.toFixed(2)}</td>
+                        </tr>
+                        <tr style="font-size:1.1em; background-color:#eee;">
+                            <td colspan="2" style="padding:5px; text-align:right;"><strong>Total Due:</strong></td>
+                            <td style="padding:5px; text-align:right;"><strong>₹${order.final_total.toFixed(2)}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <div class="qr-code" style="text-align:center; margin-top:2rem;">
+                    <h4>Scan to Pay</h4>
+                    <img src="images/payment-qr.jpg" alt="Payment QR Code" style="max-width:200px;">
+                </div>
+            `;
+
+            document.getElementById('printable-area').innerHTML = billContent;
+            document.getElementById('print-modal').style.display = 'block';
+        }
+
+        function closePrintModal() {
+            document.getElementById('print-modal').style.display = 'none';
+        }
+
+        async function logout() {
+            await API.post('/api/logout', {});
+            window.location.href = 'login.html';
+        }
+
+        loadMyOrders();
+    </script>
+</body>
+
+</html>

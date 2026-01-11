@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking - AVM Bricks</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #bill-area,
+            #bill-area * {
+                visibility: visible;
+            }
+
+            #bill-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 20px;
+                border: none;
+                box-shadow: none;
+            }
+
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">AVM-bricks</div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="my-orders.html">My Orders</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Your Booking</h1>
+
+        <div style="display:flex; flex-wrap:wrap; gap:2rem;">
+            <!-- Cart Items -->
+            <div style="flex:1; min-width: 300px;">
+                <div class="booking-summary">
+                    <h3>Cart Items</h3>
+                    <div id="cart-list"></div>
+                </div>
+            </div>
+
+            <!-- Booking Form -->
+            <div style="flex:1; min-width: 300px;">
+                <div class="form-container" style="margin:0;">
+                    <h3>Customer Details</h3>
+                    <form id="booking-form">
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" id="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="phone" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Labor Cost (Additional)</label>
+                            <input type="number" id="labor" value="0" min="0">
+                        </div>
+
+                        <div class="total-row">
+                            <span>Total Cost:</span>
+                            <span id="final-total">₹0.00</span>
+                        </div>
+
+                        <button type="submit" class="btn" style="width:100%; margin-top:1rem;">Confirm Booking</button>
+                    </form>
+                </div>
+
+                <!-- Bill / QR Code Area -->
+                <div id="bill-area" class="booking-summary" style="display:none; margin-top:2rem;">
+                    <div
+                        style="text-align:center; border-bottom:2px solid #ddd; margin-bottom:1rem; padding-bottom:0.5rem;">
+                        <h2 style="margin:0; color:#333;">AVM-Brickes</h2>
+                        <p style="margin:5px 0; color:#555;">
+                            villuppanangkurichi Ariyalur (dt)<br>
+                            pincode: 621715<br>
+                            Phone: 9843644685
+                        </p>
+                    </div>
+
+                    <h3>Invoice</h3>
+                    <div id="bill-details" style="margin-bottom:1rem; line-height:1.6;"></div>
+
+                    <div class="qr-code" style="text-align:center; margin-top:1rem;">
+                        <h4>Scan to Pay</h4>
+                        <img src="images/payment-qr.jpg" alt="Payment QR Code" style="max-width:200px;">
+                    </div>
+
+                    <button onclick="window.print()" class="btn no-print"
+                        style="width:100%; margin-top:1rem; background-color:#444;">Print Bill</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        const cart = Cart.get();
+        const cartList = document.getElementById('cart-list');
+        const laborInput = document.getElementById('labor');
+        const finalTotalSpan = document.getElementById('final-total');
+
+        function renderCart() {
+            const cart = Cart.get(); // Refresh cart from storage
+            if (cart.length === 0) {
+                cartList.innerHTML = "<p>Cart is empty.</p>";
+                finalTotalSpan.innerText = "₹0.00";
+                return;
+            }
+            cartList.innerHTML = `<table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f4f4f4; border-bottom:2px solid #ddd;">
+                        <th style="padding:10px; text-align:left;">Item</th>
+                        <th style="padding:10px;">Qty</th>
+                        <th style="padding:10px;">Price</th>
+                        <th style="padding:10px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                ${cart.map(item => `
+                <tr style="border-bottom:1px solid #eee;">
+                    <td style="padding:10px;">${item.name}</td>
+                    <td style="padding:10px; text-align:center;">
+                        <input type="number" min="1" value="${item.quantity}" style="width:60px; padding:0.2rem; text-align:center;" 
+                           onchange="updateQuantity(${item.id}, this.value)">
+                    </td>
+                    <td style="padding:10px; text-align:center;">₹${(item.price * item.quantity).toFixed(2)}</td>
+                    <td style="padding:10px; text-align:center;">
+                        <button onclick="removeItem(${item.id})" style="background:#ff4d4d; color:white; border:none; padding:5px 12px; border-radius:4px; cursor:pointer;">Remove</button>
+                    </td>
+                </tr>
+            `).join('')}
+                </tbody>
+            </table>
+            <div style="text-align:right; margin-top:10px;">
+                <button onclick="clearCart()" style="background:#666; color:white; border:none; padding:8px 15px; border-radius:4px; cursor:pointer;">Clear Entire Cart</button>
+            </div>`;
+            calcTotal();
+        }
+
+        window.updateQuantity = (id, valid) => {
+            Cart.update(id, valid);
+            renderCart(); // Re-render to update totals
+        };
+
+        window.removeItem = (id) => {
+            if (confirm('Remove this item?')) {
+                Cart.remove(id);
+                renderCart();
+            }
+        };
+
+        window.clearCart = () => {
+            if (confirm('Clear all items from your cart?')) {
+                Cart.clear();
+                renderCart();
+            }
+        };
+
+        function calcTotal() {
+            const cart = Cart.get();
+            let total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            let labor = parseFloat(laborInput.value) || 0;
+            finalTotalSpan.innerText = '₹' + (total + labor).toFixed(2);
+        }
+
+        laborInput.addEventListener('input', calcTotal);
+        renderCart();
+
+        document.getElementById('booking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const currentCart = Cart.get(); // Fetch latest cart state
+            if (currentCart.length === 0) return alert("Cart is empty!");
+
+            const name = document.getElementById('name').value;
+            const phone = document.getElementById('phone').value;
+            const laborCost = laborInput.value;
+
+            // Send to backend
+            try {
+                const res = await API.post('/api/booking', { name, phone, cart: currentCart, laborCost });
+
+                // Show Bill
+                document.getElementById('bill-area').style.display = 'block';
+
+                let itemsHtml = res.items.map(item => `
+                    <tr>
+                        <td style="padding:5px; border-bottom:1px solid #ddd;">${item.name}</td>
+                        <td style="padding:5px; border-bottom:1px solid #ddd; text-align:center;">${item.quantity}</td>
+                        <td style="padding:5px; border-bottom:1px solid #ddd; text-align:right;">₹${(item.price * item.quantity).toFixed(2)}</td>
+                    </tr>
+                `).join('');
+
+                document.getElementById('bill-details').innerHTML = `
+                    <p><strong>Customer:</strong> ${res.customer.name}</p>
+                    <p><strong>Phone:</strong> ${res.customer.phone}</p>
+                    <table style="width:100%; border-collapse:collapse; margin-top:10px;">
+                        <thead>
+                            <tr style="background-color:#f4f4f4;">
+                                <th style="padding:5px; text-align:left;">Item</th>
+                                <th style="padding:5px;">Qty</th>
+                                <th style="padding:5px; text-align:right;">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsHtml}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" style="padding:5px; text-align:right;"><strong>Subtotal:</strong></td>
+                                <td style="padding:5px; text-align:right;">₹${res.subtotal.toFixed(2)}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="padding:5px; text-align:right;"><strong>Labor:</strong></td>
+                                <td style="padding:5px; text-align:right;">₹${res.laborCost.toFixed(2)}</td>
+                            </tr>
+                            <tr style="font-size:1.1em; background-color:#eee;">
+                                <td colspan="2" style="padding:5px; text-align:right;"><strong>Total Due:</strong></td>
+                                <td style="padding:5px; text-align:right;"><strong>₹${res.finalTotal.toFixed(2)}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                `;
+                Cart.clear(); // Clear cart after booking
+                cartList.innerHTML = "<p>Order Placed.</p>";
+            } catch (err) {
+                alert("Booking failed. Server offline?");
+            }
+        });
+    </script>
+</body>
+
+</html>
